@@ -135,3 +135,38 @@ def test_celery_workers_gate_health_on_the_readiness_file(ocs_config):
             "CMD-SHELL",
             f"test -f {ready_file}",
         ]
+
+
+def test_no_redirect_rule_by_default(ocs_config):
+    template = _synth_fargate(ocs_config)
+    template.resource_count_is("AWS::ElasticLoadBalancingV2::ListenerRule", 0)
+    template.resource_count_is("AWS::ElasticLoadBalancingV2::ListenerCertificate", 0)
+
+
+def test_redirect_domains_redirect_to_domain_name(ocs_config_factory):
+    config = ocs_config_factory(
+        DOMAIN_NAME="www.example.com",
+        REDIRECT_DOMAINS="example.com",
+    )
+    template = _synth_fargate(config)
+    template.resource_count_is("AWS::ElasticLoadBalancingV2::ListenerCertificate", 1)
+    template.has_resource_properties(
+        "AWS::ElasticLoadBalancingV2::ListenerRule",
+        {
+            "Conditions": [
+                {
+                    "Field": "host-header",
+                    "HostHeaderConfig": {"Values": ["example.com"]},
+                }
+            ],
+            "Actions": [
+                {
+                    "Type": "redirect",
+                    "RedirectConfig": {
+                        "Host": "www.example.com",
+                        "StatusCode": "HTTP_301",
+                    },
+                }
+            ],
+        },
+    )

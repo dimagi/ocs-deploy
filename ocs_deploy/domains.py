@@ -25,6 +25,7 @@ class DomainStack(cdk.Stack):
         )
         self.config = config
         self.certificate = self.create_certificate(config)
+        self.redirect_certificate = self.create_redirect_certificate(config)
         self.configuration_set = ses.ConfigurationSet(
             self,
             config.make_name("SesConfigurationSet"),
@@ -43,6 +44,24 @@ class DomainStack(cdk.Stack):
             config.make_name("Certificate"),
             certificate_name=config.make_name("Certificate"),
             domain_name=config.domain_name,
+            validation=acm.CertificateValidation.from_dns(),
+        )
+
+    def create_redirect_certificate(self, config):
+        """Certificate for the hosts in REDIRECT_DOMAINS.
+
+        Kept separate from the primary certificate so that changing the
+        redirect domains never replaces the certificate serving `domain_name`.
+        """
+        if not config.redirect_domains:
+            return None
+        primary, *alternatives = config.redirect_domains
+        return acm.Certificate(
+            self,
+            config.make_name("RedirectCertificate"),
+            certificate_name=config.make_name("RedirectCertificate"),
+            domain_name=primary,
+            subject_alternative_names=alternatives or None,
             validation=acm.CertificateValidation.from_dns(),
         )
 

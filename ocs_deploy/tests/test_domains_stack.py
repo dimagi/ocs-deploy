@@ -56,3 +56,32 @@ def test_dkim_outputs_per_domain(ocs_config_factory):
     # 3 DKIM records per domain, 2 domains = 6 outputs.
     dkim_outputs = {k: v for k, v in outputs.items() if "DKIM" in k}
     assert len(dkim_outputs) == 6
+
+
+def test_no_redirect_certificate_by_default(ocs_config):
+    template = _synth(ocs_config)
+    template.resource_count_is("AWS::CertificateManager::Certificate", 1)
+
+
+def test_redirect_domains_get_their_own_certificate(ocs_config_factory):
+    config = ocs_config_factory(
+        DOMAIN_NAME="www.example.com",
+        REDIRECT_DOMAINS="example.com, alt.example.com",
+    )
+    template = _synth(config)
+    template.resource_count_is("AWS::CertificateManager::Certificate", 2)
+    # The primary certificate is unchanged.
+    template.has_resource_properties(
+        "AWS::CertificateManager::Certificate",
+        {
+            "DomainName": "www.example.com",
+            "SubjectAlternativeNames": assertions.Match.absent(),
+        },
+    )
+    template.has_resource_properties(
+        "AWS::CertificateManager::Certificate",
+        {
+            "DomainName": "example.com",
+            "SubjectAlternativeNames": ["alt.example.com"],
+        },
+    )
