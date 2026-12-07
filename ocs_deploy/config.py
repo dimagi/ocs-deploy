@@ -72,6 +72,12 @@ class OCSConfig:
             d.strip() for d in raw_inbound.split(",") if d.strip()
         ]
         self.domain_name = self._config["DOMAIN_NAME"]
+        # Extra hosts that point at the load balancer and are redirected to
+        # `domain_name`, e.g. the apex domain when `domain_name` is `www.`.
+        raw_redirect = self._config.get("REDIRECT_DOMAINS", "") or ""
+        self.redirect_domains = [
+            d.strip() for d in raw_redirect.split(",") if d.strip()
+        ]
         # Where the Django app actually serves anymail's SES inbound webhook.
         # Decoupled from `domain_name` so the webhook URL doesn't have to move
         # in lockstep with the apex domain during a domain migration.

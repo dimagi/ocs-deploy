@@ -21,6 +21,8 @@ from ocs_deploy.ses_inbound import INBOUND_PREFIX
 WEB_MIN_HEALTHY_PERCENT = 100
 # Celery workers keep CDK's default.
 WORKER_MIN_HEALTHY_PERCENT = 50
+# Priority of the HTTPS listener rule that redirects REDIRECT_DOMAINS to DOMAIN_NAME.
+REDIRECT_DOMAINS_RULE_PRIORITY = 10
 
 
 @dataclasses.dataclass(frozen=True)
@@ -120,6 +122,22 @@ class FargateStack(cdk.Stack):
             circuit_breaker=ecs.DeploymentCircuitBreaker(enable=True, rollback=True),
             min_healthy_percent=WEB_MIN_HEALTHY_PERCENT,
         )
+
+        if config.redirect_domains:
+            django_web_service.listener.add_certificates(
+                config.make_name("RedirectCertificates"),
+                [self.domain_stack.redirect_certificate],
+            )
+            django_web_service.listener.add_action(
+                config.make_name("RedirectDomains"),
+                priority=REDIRECT_DOMAINS_RULE_PRIORITY,
+                conditions=[
+                    elb.ListenerCondition.host_headers(config.redirect_domains)
+                ],
+                action=elb.ListenerAction.redirect(
+                    host=config.domain_name, permanent=True
+                ),
+            )
 
         # Setup AutoScaling policy
         scaling = django_web_service.service.auto_scale_task_count(
