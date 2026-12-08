@@ -29,7 +29,7 @@ def test_app_can_synth_with_ses_inbound(ocs_config):
         ses_inbound_stack,
         config,
     )
-    fargate.add_dependency(ses_inbound_stack)
+    fargate.add_stack_dependency(ses_inbound_stack)
 
     # Should not raise.
     app.synth()

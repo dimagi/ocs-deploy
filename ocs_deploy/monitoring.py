@@ -409,7 +409,9 @@ class MonitoringStack(cdk.Stack):
                 'logger = "ocs.rate_limit" and message in '
                 '["rate_limit.near_limit", "rate_limit.would_block", "rate_limit.blocked"]'
             ],
-            stats="max(count) as peak, max(limit) as lim by scope, identity_type, key_hash, team_id",
+            stats_statements=[
+                "max(count) as peak, max(limit) as lim by scope, identity_type, key_hash, team_id"
+            ],
             sort="peak desc",
         )
         logs.QueryDefinition(
